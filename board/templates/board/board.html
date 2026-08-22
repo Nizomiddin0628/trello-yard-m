@@ -1,0 +1,168 @@
+﻿{% extends "board/base.html" %}
+{% load static %}
+
+{% block toolbar %}
+<div class="toolbar">
+  <div class="search">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" id="search" placeholder="Search unit, company, driver or issue…" autocomplete="off">
+    <button type="button" class="clear" id="search-clear" hidden aria-label="Clear search">&times;</button>
+  </div>
+  <button type="button" class="btn btn-ghost" id="add-list-btn">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    Add list
+  </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<p class="search-count" id="search-count" hidden></p>
+
+<div class="board" id="board" data-version="{{ version }}">
+  {% for column in columns %}
+  <section class="column" data-list-id="{{ column.list.id }}" data-kind="{{ column.list.kind }}">
+    <header class="column-head">
+      <h2 data-title>{{ column.list.title }}</h2>
+      <span class="count" data-count>{{ column.cards|length }}</span>
+
+      <div class="menu-wrap">
+        <button type="button" class="dots" data-menu-btn aria-label="List actions" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+        </button>
+
+        <div class="menu" data-menu hidden role="menu">
+          <button type="button" data-act="rename" role="menuitem">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+            Rename
+          </button>
+          {% if column.list.is_ready %}
+          <button type="button" data-act="export" role="menuitem">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+            Export to Excel
+          </button>
+          {% endif %}
+          <div class="menu-sep"></div>
+          <button type="button" data-act="delete" class="is-danger" role="menuitem">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+            Delete list
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="column-body">
+      <div class="stack" data-dropzone>
+        {% for card in column.cards %}
+          {% include "board/_card.html" with card=card %}
+        {% empty %}
+          <p class="empty">Drop a card here</p>
+        {% endfor %}
+      </div>
+
+      {% if forloop.first %}
+      <button type="button" class="add-card" data-add-card>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Add a card
+      </button>
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<dialog class="modal" id="card-modal">
+  <form method="dialog" id="card-form">
+    <header class="modal-head">
+      <h3 id="modal-title">New card</h3>
+      <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
+    </header>
+
+    <div class="grid-2">
+      <label>Vehicle
+        <select name="vehicle">
+          {% for value, label in vehicle_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Unit
+        <input name="unit" placeholder="646" autocomplete="off">
+      </label>
+    </div>
+
+    <div class="grid-2">
+      <label>Company
+        <input name="company" list="company-options" placeholder="MUNISA" autocomplete="off">
+        <datalist id="company-options">
+          {% for c in companies %}<option value="{{ c.name }}"></option>{% endfor %}
+        </datalist>
+      </label>
+      <label>Driver
+        <input name="driver" placeholder="LUAY" autocomplete="off">
+      </label>
+    </div>
+
+    <label>Issue
+      <textarea name="issue" rows="3" placeholder="Oil change, brake check…"></textarea>
+    </label>
+
+    <label class="check">
+      <input type="checkbox" name="urgent" id="card-urgent">
+      <span class="box"></span>
+      <span class="check-body"><strong>Urgent</strong> — leave unchecked if it can wait</span>
+    </label>
+
+    <p class="form-error" id="form-error" hidden></p>
+
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-primary" id="card-save">Save</button>
+      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+      <button type="button" class="btn btn-danger" id="card-delete" hidden>Delete</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="modal modal-sm" id="list-modal">
+  <form method="dialog">
+    <header class="modal-head">
+      <h3 id="list-modal-title">New list</h3>
+      <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
+    </header>
+    <label>Name
+      <input name="title" id="list-title" placeholder="Waiting for parts" autocomplete="off">
+    </label>
+    <label id="list-kind-row">Behaviour
+      <select name="kind" id="list-kind">
+        <option value="active">Active work</option>
+        <option value="on_hold">On hold — amber</option>
+        <option value="ready_trucks">Ready trucks — green</option>
+        <option value="ready_trailers">Ready trailers — green</option>
+      </select>
+    </label>
+    <p class="form-error" id="list-error" hidden></p>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-primary" id="list-save">Create</button>
+      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+    </footer>
+  </form>
+</dialog>
+<dialog class="modal modal-sm" id="confirm-modal">
+  <form method="dialog">
+    <header class="modal-head">
+      <h3 id="confirm-title">Delete</h3>
+      <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
+    </header>
+    <p class="confirm-text" id="confirm-text"></p>
+    <label>Type <span class="confirm-word" id="confirm-word"></span> to confirm
+      <input id="confirm-input" autocomplete="off" spellcheck="false">
+    </label>
+    <p class="form-error" id="confirm-error" hidden></p>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-wipe" id="confirm-go" disabled>Delete</button>
+      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+    </footer>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'board/js/board.js' %}"></script>
+{% endblock %}
