@@ -11,7 +11,7 @@ LISTS = [
     ("On Hold / Outside Shop", BoardList.KIND_ON_HOLD, 5.0),
 ]
 
-COMPANIES = ["MUNISA", "UMT", "UGG", "SHON", "XTRA", "Cadence", "Slate", "UM Cargo"]
+COMPANIES = ["Munisa", "UMT", "OSC", "Fairway", "Slate", "UM Cargo", "Shon", "X Road", "UGG"]
 
 CARDS = [
     ("In Yard", "truck", "646", "MUNISA", "", "Oil change", "normal"),

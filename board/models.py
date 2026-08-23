@@ -82,6 +82,14 @@ class Card(models.Model):
     started_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
 
+    # The face of the card shows when the work last changed hands, not when
+    # the card was first typed in, because that is what the shop cares about.
+    moved_at = models.DateTimeField(null=True, blank=True)
+
+    # Set when a card is pulled back out of a Ready column, cleared once it
+    # returns, so the board keeps showing the day the job was reopened.
+    left_ready_at = models.DateTimeField(null=True, blank=True)
+
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -126,6 +134,10 @@ class Card(models.Model):
         if index <= 0:
             return rows[0].position - 1.0
         return (rows[index - 1].position + rows[index].position) / 2.0
+    @property
+    def stamp(self):
+        """When this card last moved, falling back to when it was created."""
+        return self.moved_at or self.created_at
 
     @property
     def tone(self):
@@ -150,7 +162,8 @@ class Card(models.Model):
             "tone": self.tone,
             "position": self.position,
             # Formatted here so a JS-rebuilt card matches a server-rendered one.
-            "created_label": date_filter(self.created_at, "M j, H:i"),
+            "created_label": date_filter(self.stamp, "M j, H:i"),
+            "reopened_label": date_filter(self.left_ready_at, "M j") if self.left_ready_at else "",
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,
         }
 

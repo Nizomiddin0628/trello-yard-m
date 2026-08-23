@@ -54,15 +54,29 @@ def route_list(target_list, vehicle):
     return BoardList.objects.filter(kind=wanted, is_archived=False).first() or target_list
 
 
-def _apply_timestamps(card, destination):
-    """Keep started_at / completed_at in step with the column the card sits in."""
+def _apply_timestamps(card, destination, touch=True):
+    """Keep the card's clocks in step with the column it now sits in.
+
+    `touch` is False when a save merely edits fields, so correcting a typo
+    never makes a card look freshly moved.
+    """
+    now = timezone.now()
+    was_ready = card.pk and card.board_list_id and card.completed_at is not None
+
     if destination.is_ready:
         if card.completed_at is None:
-            card.completed_at = timezone.now()
+            card.completed_at = now
+        # Back in a Ready column, so the reopened marker has served its purpose.
+        card.left_ready_at = None
     else:
+        if was_ready:
+            card.left_ready_at = now
         card.completed_at = None
+
     if destination.kind == BoardList.KIND_ACTIVE and card.started_at is None:
-        card.started_at = timezone.now()
+        card.started_at = now
+    if touch:
+        card.moved_at = now
 
 
 # ---------------------------------------------------------------- pages
@@ -180,6 +194,7 @@ def card_update(request, pk):
     if destination.id != card.board_list_id:
         card.board_list = destination
         card.position = Card.top_position(destination.id)
+        _apply_timestamps(card, destination)
     card.save()
 
     Activity.objects.create(card=card, actor=_actor(request), verb="updated")

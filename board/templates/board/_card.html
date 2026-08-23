@@ -24,7 +24,10 @@
   <p class="card-issue">{{ card.issue }}</p>
 
   <div class="card-meta">
-    <span>{{ card.created_at|date:"M j, H:i" }}</span>
+    <span>{{ card.stamp|date:"M j, H:i" }}</span>
     {% if card.driver %}<span>· {{ card.driver }}</span>{% endif %}
   </div>
+  {% if card.left_ready_at %}
+  <div class="card-reopened">Reopened from Ready · {{ card.left_ready_at|date:"M j" }}</div>
+  {% endif %}
 </article>

@@ -90,10 +90,12 @@
 
     <div class="grid-2">
       <label>Company
-        <input name="company" list="company-options" placeholder="MUNISA" autocomplete="off">
-        <datalist id="company-options">
-          {% for c in companies %}<option value="{{ c.name }}"></option>{% endfor %}
-        </datalist>
+        <select name="company" id="company-select">
+          <option value="">—</option>
+          {% for c in companies %}<option value="{{ c.name }}">{{ c.name }}</option>{% endfor %}
+          <option value="__new__">+ Add a company</option>
+        </select>
+        <input name="company_new" id="company-new" placeholder="New company name" autocomplete="off" hidden>
       </label>
       <label>Driver
         <input name="driver" placeholder="LUAY" autocomplete="off">
@@ -113,9 +115,9 @@
     <p class="form-error" id="form-error" hidden></p>
 
     <footer class="modal-foot">
-      <button type="button" class="btn btn-primary" id="card-save">Save</button>
-      <button type="button" class="btn btn-ghost" data-close>Cancel</button>
       <button type="button" class="btn btn-danger" id="card-delete" hidden>Delete</button>
+      <button type="button" class="btn btn-ghost is-right" data-close>Cancel</button>
+      <button type="button" class="btn btn-primary" id="card-save">Save</button>
     </footer>
   </form>
 </dialog>

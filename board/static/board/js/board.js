@@ -17,6 +17,8 @@
   var modalTitle = document.getElementById("modal-title");
   var formError = document.getElementById("form-error");
   var deleteBtn = document.getElementById("card-delete");
+  var companySelect = document.getElementById("company-select");
+  var companyNew = document.getElementById("company-new");
 
   var confirmModal = document.getElementById("confirm-modal");
   var confirmTitle = document.getElementById("confirm-title");
@@ -140,7 +142,11 @@
     var meta = '<div class="card-meta"><span>' + esc(data.created_label) + "</span>" +
       (data.driver ? "<span>· " + esc(data.driver) + "</span>" : "") + "</div>";
 
-    el.innerHTML = pencil + head + '<p class="card-issue">' + esc(data.issue) + "</p>" + meta;
+    var reopened = data.reopened_label
+      ? '<div class="card-reopened">Reopened from Ready · ' + esc(data.reopened_label) + "</div>"
+      : "";
+
+    el.innerHTML = pencil + head + '<p class="card-issue">' + esc(data.issue) + "</p>" + meta + reopened;
     return el;
   }
 
@@ -421,7 +427,7 @@
       modalTitle.textContent = "Edit card";
       f.vehicle.value = cardEl.dataset.vehicle;
       f.unit.value = cardEl.dataset.unit;
-      f.company.value = cardEl.dataset.company;
+      setCompany(cardEl.dataset.company);
       f.driver.value = cardEl.dataset.driver;
       f.issue.value = cardEl.dataset.issue;
       deleteBtn.hidden = false;
@@ -430,7 +436,7 @@
       var kind = columnEl(listId).dataset.kind;
       f.vehicle.value = kind === "ready_trailers" ? "trailer" : "truck";
       f.unit.value = "";
-      f.company.value = "";
+      setCompany("");
       f.driver.value = "";
       f.issue.value = "";
       deleteBtn.hidden = true;
@@ -440,6 +446,45 @@
 
     cardModal.showModal();
     setTimeout(function () { f.unit.focus(); }, 40);
+  }
+
+  /* Pick the option when we know the company, otherwise fall back to the
+     free-text box so a name typed once is never lost. */
+  function setCompany(name) {
+    companyNew.value = "";
+    companyNew.hidden = true;
+    var match = Array.prototype.some.call(companySelect.options, function (o) {
+      return o.value === name;
+    });
+    if (name && match) {
+      companySelect.value = name;
+    } else if (name) {
+      companySelect.value = "__new__";
+      companyNew.hidden = false;
+      companyNew.value = name;
+    } else {
+      companySelect.value = "";
+    }
+  }
+
+  companySelect.addEventListener("change", function () {
+    var adding = companySelect.value === "__new__";
+    companyNew.hidden = !adding;
+    if (adding) companyNew.focus();
+    else companyNew.value = "";
+  });
+
+  /* A company saved once should be on the list next time, without a reload. */
+  function rememberCompany(name) {
+    if (!name) return;
+    var known = Array.prototype.some.call(companySelect.options, function (o) {
+      return o.value.toLowerCase() === name.toLowerCase();
+    });
+    if (known) return;
+    var opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    companySelect.insertBefore(opt, companySelect.lastElementChild);
   }
 
   function closeModals() {
@@ -508,7 +553,7 @@
     var payload = {
       vehicle: f.vehicle.value,
       unit: f.unit.value.trim(),
-      company: f.company.value.trim(),
+      company: (companySelect.value === "__new__" ? companyNew.value : companySelect.value).trim(),
       driver: f.driver.value.trim(),
       issue: f.issue.value.trim(),
       priority: f.urgent.checked ? "urgent" : "normal"
@@ -527,6 +572,7 @@
 
     post(url, payload).then(function (res) {
       version = res.version;
+      rememberCompany(res.card.company);
       var fresh = buildCard(res.card);
 
       if (editingId) {
