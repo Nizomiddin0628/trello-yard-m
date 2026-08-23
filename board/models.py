@@ -36,11 +36,13 @@ class BoardList(models.Model):
     KIND_ACTIVE = "active"
     KIND_READY_TRUCKS = "ready_trucks"
     KIND_READY_TRAILERS = "ready_trailers"
+    KIND_READY = "ready"
     KIND_ON_HOLD = "on_hold"
     KIND_CHOICES = [
         (KIND_ACTIVE, "Active work"),
         (KIND_READY_TRUCKS, "Ready trucks"),
         (KIND_READY_TRAILERS, "Ready trailers"),
+        (KIND_READY, "Ready"),
         (KIND_ON_HOLD, "On hold"),
     ]
 
@@ -57,6 +59,12 @@ class BoardList(models.Model):
 
     @property
     def is_ready(self):
+        """Finished work: green cards, completed_at stamped, Excel export."""
+        return self.kind in (self.KIND_READY_TRUCKS, self.KIND_READY_TRAILERS, self.KIND_READY)
+
+    @property
+    def routes_by_vehicle(self):
+        """Only the split Ready lanes pull a card toward their vehicle type."""
         return self.kind in (self.KIND_READY_TRUCKS, self.KIND_READY_TRAILERS)
 
 
@@ -172,7 +180,7 @@ class Card(models.Model):
             "position": self.position,
             # Formatted here so a JS-rebuilt card matches a server-rendered one.
             "created_label": date_filter(self.stamp, "M j, H:i"),
-            "reopened_label": date_filter(self.left_ready_at, "M j") if self.left_ready_at else "",
+            "reopened_label": date_filter(self.left_ready_at, "M j, H:i") if self.left_ready_at else "",
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,
         }
 

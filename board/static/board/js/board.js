@@ -35,6 +35,7 @@
   var listKindRow = document.getElementById("list-kind-row");
   var listModalTitle = document.getElementById("list-modal-title");
   var listSave = document.getElementById("list-save");
+  var listKind = document.getElementById("list-kind");
   var stickers = document.getElementById("stickers");
   var stickerToggle = document.getElementById("sticker-toggle");
   var stickerPreview = document.getElementById("sticker-preview");
@@ -299,18 +300,19 @@
     paused = true;
     listError.hidden = true;
 
+    listKindRow.hidden = false;
     if (mode === "rename") {
       renamingListId = column.dataset.listId;
-      listModalTitle.textContent = "Rename list";
+      listModalTitle.textContent = "Edit list";
       listSave.textContent = "Save";
       listTitle.value = column.querySelector("[data-title]").textContent.trim();
-      listKindRow.hidden = true;
+      listKind.value = column.dataset.kind;
     } else {
       renamingListId = null;
       listModalTitle.textContent = "New list";
       listSave.textContent = "Create";
       listTitle.value = "";
-      listKindRow.hidden = false;
+      listKind.value = "active";
     }
 
     // Collapse the picker each time, so the form opens on the name field.
@@ -498,9 +500,13 @@
       word: name,
       run: function () {
         post("/company/" + id + "/delete/")
-          .then(function () {
+          .then(function (res) {
             opt.remove();
             setCompany("");
+            // Cards still carry the old name on screen, so pull the board
+            // again straight away instead of waiting for the next tick.
+            version = res.version || "";
+            poll();
             toast(name + " removed");
           })
           .catch(function (err) {
@@ -692,11 +698,14 @@
 
     if (renamingListId) {
       var id = renamingListId;
-      post("/list/" + id + "/update/", { title: title })
+      post("/list/" + id + "/update/", { title: title, kind: listKind.value })
         .then(function (res) {
+          // Behaviour decides where the column belongs, so a changed kind
+          // means the whole row has to be laid out again.
+          if (res.reordered) { location.reload(); return; }
           columnEl(id).querySelector("[data-title]").textContent = res.list.title;
           closeModals();
-          toast("List renamed");
+          toast("List updated");
         })
         .catch(function (err) {
           listError.textContent = err.message || "Could not rename the list.";
@@ -705,7 +714,7 @@
       return;
     }
 
-    post("/list/create/", { title: title, kind: document.getElementById("list-kind").value })
+    post("/list/create/", { title: title, kind: listKind.value })
       .then(function () { location.reload(); })
       .catch(function (err) {
         listError.textContent = err.message || "Could not create the list.";

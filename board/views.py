@@ -36,13 +36,40 @@ def board_version():
     return f"{agg['n']}-{stamp:.6f}"
 
 
+# Columns always read left to right as work flows: active bays first, then
+# the finished lanes, then anything parked.
+GROUP_ORDER = {
+    BoardList.KIND_ACTIVE: 1,
+    BoardList.KIND_READY_TRUCKS: 2,
+    BoardList.KIND_READY_TRAILERS: 3,
+    BoardList.KIND_READY: 4,
+    BoardList.KIND_ON_HOLD: 5,
+}
+
+
+def reorder_lists():
+    """Re-space every column so behaviour decides the group it sits in.
+
+    Order inside a group is preserved, so renaming or adding a list never
+    shuffles the columns a mechanic already knows.
+    """
+    rows = list(BoardList.objects.filter(is_archived=False))
+    rows.sort(key=lambda r: (GROUP_ORDER.get(r.kind, 9), r.position, r.id))
+    for index, row in enumerate(rows, start=1):
+        if row.position != index:
+            row.position = index
+            row.save(update_fields=["position"])
+
+
 def route_list(target_list, vehicle):
     """Send a card to the Ready column matching its vehicle type.
 
     Dropping a trailer on Ready Trucks would leave it in the wrong column, so
     the server corrects the destination instead of trusting the browser.
     """
-    if not target_list.is_ready:
+    # A plain Ready lane takes whatever it is given; only the split
+    # truck/trailer lanes correct the destination.
+    if not target_list.routes_by_vehicle:
         return target_list
     wanted = (
         BoardList.KIND_READY_TRAILERS
@@ -260,6 +287,7 @@ def list_create(request):
         kind=data.get("kind", BoardList.KIND_ACTIVE),
         position=(last.position + 1.0) if last else 1.0,
     )
+    reorder_lists()
     return JsonResponse({"ok": True, "list": {"id": row.id, "title": row.title, "kind": row.kind}})
 
 
@@ -270,9 +298,31 @@ def list_update(request, pk):
     title = (data.get("title") or "").strip()
     if not title:
         return JsonResponse({"ok": False, "error": "Enter a list name"}, status=400)
+
+    kind = data.get("kind", row.kind)
+    if kind not in dict(BoardList.KIND_CHOICES):
+        return JsonResponse({"ok": False, "error": "Unknown behaviour"}, status=400)
+
+    kind_changed = kind != row.kind
     row.title = title
-    row.save(update_fields=["title"])
-    return JsonResponse({"ok": True, "list": {"id": row.id, "title": row.title}})
+    row.kind = kind
+    row.save(update_fields=["title", "kind"])
+
+    if kind_changed:
+        # The column changed meaning under its cards, so bring their clocks
+        # in line. moved_at is left alone: nobody actually moved anything.
+        for card in row.cards.filter(is_archived=False):
+            _apply_timestamps(card, row, touch=False)
+            card.save(update_fields=["completed_at", "left_ready_at", "started_at", "updated_at"])
+        reorder_lists()
+
+    return JsonResponse(
+        {
+            "ok": True,
+            "list": {"id": row.id, "title": row.title, "kind": row.kind},
+            "reordered": kind_changed,
+        }
+    )
 
 
 @require_POST
@@ -365,7 +415,11 @@ def company_delete(request, pk):
             {"ok": False, "error": "This carrier is part of the standard list."}, status=400
         )
 
-    freed = Card.objects.filter(company=row).update(company=None)
+    # A plain .update() bypasses auto_now, which would leave the polling
+    # fingerprint unchanged and every open board showing the old carrier.
+    freed = Card.objects.filter(company=row).update(company=None, updated_at=timezone.now())
     name = row.name
     row.delete()
-    return JsonResponse({"ok": True, "name": name, "cards_cleared": freed})
+    return JsonResponse(
+        {"ok": True, "name": name, "cards_cleared": freed, "version": board_version()}
+    )

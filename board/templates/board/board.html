@@ -33,7 +33,7 @@
         <div class="menu" data-menu hidden role="menu">
           <button type="button" data-act="rename" role="menuitem">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-            Rename
+            Edit
           </button>
           {% if column.list.is_ready %}
           <button type="button" data-act="export" role="menuitem">
@@ -84,7 +84,7 @@
         </select>
       </label>
       <label>Unit
-        <input name="unit" placeholder="646" autocomplete="off">
+        <input name="unit" placeholder="Enter unit number" autocomplete="off">
       </label>
     </div>
 
@@ -92,7 +92,7 @@
       <label>Company
         <span class="select-row">
           <select name="company" id="company-select">
-            <option value="">—</option>
+            <option value="">Select company</option>
             {% for c in companies %}
               <option value="{{ c.name }}" data-id="{{ c.id }}"{% if not c.is_builtin %} data-custom="1"{% endif %}>{{ c.name }}</option>
             {% endfor %}
@@ -102,15 +102,15 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
           </button>
         </span>
-        <input name="company_new" id="company-new" placeholder="New company name" autocomplete="off" hidden>
+        <input name="company_new" id="company-new" placeholder="Enter company name" autocomplete="off" hidden>
       </label>
       <label>Driver
-        <input name="driver" placeholder="LUAY" autocomplete="off">
+        <input name="driver" placeholder="Enter driver name" autocomplete="off">
       </label>
     </div>
 
     <label>Issue
-      <textarea name="issue" rows="3" placeholder="Oil change, brake check…"></textarea>
+      <textarea name="issue" rows="3" placeholder="Describe the issue"></textarea>
     </label>
 
     <label class="check">
@@ -137,7 +137,7 @@
     </header>
     <div class="name-row">
       <label>Name
-        <input name="title" id="list-title" placeholder="Waiting for parts" autocomplete="off">
+        <input name="title" id="list-title" placeholder="Enter list name" autocomplete="off">
       </label>
       <button type="button" class="sticker-toggle" id="sticker-toggle" aria-expanded="false" aria-label="Add sticker">
         <span class="sticker-preview" id="sticker-preview"></span>
@@ -169,9 +169,10 @@
     <label id="list-kind-row">Behaviour
       <select name="kind" id="list-kind">
         <option value="active">Active work</option>
+        <option value="ready">Ready — green</option>
+        <option value="ready_trucks">Ready trucks — green, trucks only</option>
+        <option value="ready_trailers">Ready trailers — green, trailers only</option>
         <option value="on_hold">On hold — amber</option>
-        <option value="ready_trucks">Ready trucks — green</option>
-        <option value="ready_trailers">Ready trailers — green</option>
       </select>
     </label>
     <p class="form-error" id="list-error" hidden></p>

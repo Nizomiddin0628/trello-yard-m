@@ -28,6 +28,6 @@
     {% if card.driver %}<span>· {{ card.driver }}</span>{% endif %}
   </div>
   {% if card.left_ready_at %}
-  <div class="card-reopened">Reopened from Ready · {{ card.left_ready_at|date:"M j" }}</div>
+  <div class="card-reopened">Reopened from Ready · {{ card.left_ready_at|date:"M j, H:i" }}</div>
   {% endif %}
 </article>
