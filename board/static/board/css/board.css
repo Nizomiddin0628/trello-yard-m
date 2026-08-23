@@ -62,7 +62,7 @@
 /* One knob drives every size below. On a laptop it stays ~16px; on a wall
    TV it grows with the viewport so mechanics can read the board from across
    the yard without changing a single rule. */
-html { font-size: clamp(16px, 0.62vw + 11px, 27px); }
+html { font-size: clamp(14px, 0.26vw + 10.5px, 20px); }
 
 body {
   margin: 0;
@@ -98,9 +98,13 @@ body {
 }
 .brand svg { color: var(--accent); }
 
-.toolbar { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+/* Pushed right so the board title stays the anchor on the left. */
+.toolbar {
+  display: flex; align-items: center; gap: .55rem;
+  margin-left: auto; min-width: 0;
+}
 
-.search { position: relative; flex: 1; max-width: 520px; }
+.search { position: relative; width: clamp(11rem, 22vw, 17rem); }
 .search > svg {
   position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
   color: var(--ink-3); pointer-events: none;
@@ -174,12 +178,12 @@ body {
    once a new list would squeeze them below 250px. */
 .board {
   flex: 1; min-height: 0;
-  display: flex; gap: 12px; align-items: stretch;
+  display: flex; gap: 12px; align-items: flex-start;
   overflow-x: auto; overflow-y: hidden;
 }
 
 .column {
-  flex: 1 1 0; min-width: 16rem;
+  flex: 1 1 0; min-width: 16rem; max-height: 100%;
   display: flex; flex-direction: column; min-height: 0;
   background: var(--col);
   border: 1px solid var(--col-line); border-radius: var(--r-lg);
@@ -258,7 +262,8 @@ body {
   display: flex; flex-direction: column;
 }
 
-.stack { flex: 0 0 auto; }
+/* An empty column still needs a target big enough to drop onto. */
+.stack { flex: 0 0 auto; min-height: 3.4rem; }
 
 .empty {
   margin: 0; padding: 1.3rem .5rem; text-align: center;
@@ -280,7 +285,7 @@ body {
 
 .card {
   position: relative;
-  margin-bottom: .45rem; padding: .6rem .72rem;
+  margin-bottom: .38rem; padding: .5rem .62rem;
   border: 1px solid; border-radius: var(--r);
   cursor: grab; user-select: none;
   animation: rise 190ms cubic-bezier(.4, 0, .2, 1);
@@ -303,17 +308,17 @@ body {
   margin-bottom: .2rem; padding-right: 1.7rem;
 }
 .v-icon { width: 1rem; height: 1rem; opacity: .85; flex-shrink: 0; }
-.unit { font: 600 1rem/1.1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .01em; }
+.unit { font: 600 .94rem/1.1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .01em; }
 .chip {
   padding: .1rem .4rem; border-radius: 4px;
   background: color-mix(in srgb, currentColor 20%, transparent);
   font-size: .74rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
 }
 
-.card-issue { margin: 0; font-size: .93rem; font-weight: 400; line-height: 1.4; }
+.card-issue { margin: 0; font-size: .88rem; font-weight: 400; line-height: 1.38; }
 .card-meta {
-  margin-top: .34rem; display: flex; gap: .32rem;
-  font-size: .76rem; opacity: .7; font-variant-numeric: tabular-nums;
+  margin-top: .28rem; display: flex; gap: .3rem;
+  font-size: .72rem; opacity: .68; font-variant-numeric: tabular-nums;
 }
 
 /* Editing is deliberate: only this button opens the form, so dragging a
@@ -462,6 +467,59 @@ body {
   .column { flex: 0 0 84vw; height: 76vh; }
   .grid-2 { grid-template-columns: 1fr; }
   .edit-btn { opacity: .7; }
+}
+
+/* ---------------------------------------------------- list stickers */
+
+/* `.modal label` sets display:flex, which quietly defeats [hidden]. */
+.modal label[hidden], .stickers[hidden] { display: none; }
+
+.name-row { display: flex; align-items: flex-end; gap: .5rem; }
+.name-row label { flex: 1; min-width: 0; }
+
+.sticker-toggle {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 2.5rem; height: 2.5rem; padding: 0;
+  background: var(--field); border: 1px solid var(--field-line); border-radius: 8px;
+  color: var(--ink-3); font-size: 1.15rem; line-height: 1; cursor: pointer;
+  transition: border-color var(--t), background var(--t), transform var(--t);
+}
+.sticker-toggle:hover { border-color: var(--accent); color: var(--ink); }
+.sticker-toggle:active { transform: scale(.94); }
+.sticker-toggle[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--field));
+}
+/* One slot, filled by JS with either the chosen emoji or the placeholder
+   icon, so the two can never overlap. */
+.sticker-preview {
+  display: grid; place-items: center; pointer-events: none;
+  width: 1.3rem; height: 1.3rem; font-size: 1.15rem; line-height: 1;
+}
+.sticker-preview svg { width: 100%; height: 100%; }
+.sticker-toggle:hover .sticker-preview svg { transform: scale(1.08); }
+.sticker-preview svg { transition: transform var(--t); }
+
+.stickers {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem;
+  padding: .5rem;
+  background: var(--field); border: 1px solid var(--field-line); border-radius: 8px;
+  animation: drop 140ms cubic-bezier(.4, 0, .2, 1);
+}
+.stickers button {
+  aspect-ratio: 1; padding: 0;
+  background: none; border: 1px solid transparent; border-radius: 7px;
+  font-size: 1.05rem; line-height: 1; cursor: pointer;
+  transition: background var(--t), border-color var(--t), transform var(--t);
+}
+.stickers button:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  transform: scale(1.12);
+}
+.stickers button:active { transform: scale(.92); }
+.stickers button.is-on {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

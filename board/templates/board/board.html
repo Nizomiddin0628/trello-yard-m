@@ -126,9 +126,37 @@
       <h3 id="list-modal-title">New list</h3>
       <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
     </header>
-    <label>Name
-      <input name="title" id="list-title" placeholder="Waiting for parts" autocomplete="off">
-    </label>
+    <div class="name-row">
+      <label>Name
+        <input name="title" id="list-title" placeholder="Waiting for parts" autocomplete="off">
+      </label>
+      <button type="button" class="sticker-toggle" id="sticker-toggle" aria-expanded="false" aria-label="Add sticker">
+        <span class="sticker-preview" id="sticker-preview"></span>
+      </button>
+    </div>
+
+    <div class="stickers" id="stickers" hidden>
+      <button type="button" data-sticker="🔧" title="Repair">🔧</button>
+      <button type="button" data-sticker="🛠️" title="Service">🛠️</button>
+      <button type="button" data-sticker="🧰" title="Toolbox">🧰</button>
+      <button type="button" data-sticker="🔩" title="Parts">🔩</button>
+      <button type="button" data-sticker="⚙️" title="Engine">⚙️</button>
+      <button type="button" data-sticker="🛞" title="Tires">🛞</button>
+
+      <button type="button" data-sticker="🚛" title="Truck">🚛</button>
+      <button type="button" data-sticker="🚃" title="Trailer">🚃</button>
+      <button type="button" data-sticker="🏭" title="Service shop">🏭</button>
+      <button type="button" data-sticker="🅿️" title="In yard">🅿️</button>
+      <button type="button" data-sticker="🚧" title="Outside shop">🚧</button>
+      <button type="button" data-sticker="🛢️" title="Oil change">🛢️</button>
+
+      <button type="button" data-sticker="❄️" title="Reefer">❄️</button>
+      <button type="button" data-sticker="⚡" title="Electrical">⚡</button>
+      <button type="button" data-sticker="📋" title="Inspection">📋</button>
+      <button type="button" data-sticker="🔍" title="DOT check">🔍</button>
+      <button type="button" data-sticker="⚠️" title="Urgent">⚠️</button>
+      <button type="button" data-sticker="✅" title="Ready">✅</button>
+    </div>
     <label id="list-kind-row">Behaviour
       <select name="kind" id="list-kind">
         <option value="active">Active work</option>

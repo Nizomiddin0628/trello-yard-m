@@ -32,6 +32,19 @@
   var listKindRow = document.getElementById("list-kind-row");
   var listModalTitle = document.getElementById("list-modal-title");
   var listSave = document.getElementById("list-save");
+  var stickers = document.getElementById("stickers");
+  var stickerToggle = document.getElementById("sticker-toggle");
+  var stickerPreview = document.getElementById("sticker-preview");
+
+  // Shown when the list has no sticker yet.
+  var STICKER_ICON =
+    '<svg viewBox="0 0 24 24" fill="none">' +
+      '<path d="M21.5 12a9.5 9.5 0 1 0-9.5 9.5c.9 0 3.2-2.4 5.2-4.3 2-1.9 4.3-4.3 4.3-5.2z" fill="#FFC83D"/>' +
+      '<path d="M12.4 21.5c.7-.2 2.7-2.2 4.4-3.9 1.8-1.7 3.9-3.7 4.2-4.4-2.6-.2-4.8.1-6.2 1.5-1.4 1.4-1.8 3.6-1.6 6.2z" fill="#F5A623"/>' +
+      '<circle cx="8.8" cy="10" r="1.35" fill="#4A3A1B"/>' +
+      '<circle cx="14.6" cy="10" r="1.35" fill="#4A3A1B"/>' +
+      '<path d="M8.6 14.4a4.3 4.3 0 0 0 6.4.5" stroke="#4A3A1B" stroke-width="1.7" stroke-linecap="round"/>' +
+    "</svg>";
   var listError = document.getElementById("list-error");
 
   var editingId = null;    // null while creating a card
@@ -158,8 +171,26 @@
     refreshCounts();
   }
 
-  searchInput.addEventListener("input", applySearch);
+  /* Wait for a pause in typing before filtering. Each keystroke resets the
+     timer, so a mechanic can keep adding digits to a unit number without the
+     board reshuffling under them mid-word. */
+  var searchTimer = null;
+  searchInput.addEventListener("input", function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applySearch, 450);
+  });
+
+  searchInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { clearTimeout(searchTimer); applySearch(); }
+  });
+
+  // Clicking away counts as "done typing", so skip the remaining wait.
+  searchInput.addEventListener("blur", function () {
+    clearTimeout(searchTimer);
+    applySearch();
+  });
   searchClear.addEventListener("click", function () {
+    clearTimeout(searchTimer);
     searchInput.value = "";
     applySearch();
     searchInput.focus();
@@ -275,13 +306,62 @@
       listKindRow.hidden = false;
     }
 
+    // Collapse the picker each time, so the form opens on the name field.
+    stickers.hidden = true;
+    stickerToggle.setAttribute("aria-expanded", "false");
+    markSticker();
     listModal.showModal();
     setTimeout(function () { listTitle.select(); }, 40);
   }
 
+  /* Highlight whichever sticker the name already starts with, and mirror it
+     on the toggle so the current choice is visible while the grid is shut. */
+  function markSticker() {
+    var name = listTitle.value.trim();
+    var picked = "";
+    stickers.querySelectorAll("button").forEach(function (b) {
+      var on = name.indexOf(b.dataset.sticker) === 0;
+      b.classList.toggle("is-on", on);
+      if (on) picked = b.dataset.sticker;
+    });
+    // The button shows the current pick, or the placeholder when there is
+    // none, so the choice stays visible while the grid is closed.
+    if (picked) {
+      stickerPreview.textContent = picked;
+    } else {
+      stickerPreview.innerHTML = STICKER_ICON;
+    }
+  }
+
+  /* Clicking a sticker swaps whatever sits at the front of the name, so a
+     second click on the same one simply removes it. */
+  stickers.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-sticker]");
+    if (!btn) return;
+
+    var bare = listTitle.value;
+    stickers.querySelectorAll("button").forEach(function (b) {
+      if (bare.indexOf(b.dataset.sticker) === 0) bare = bare.slice(b.dataset.sticker.length);
+    });
+    bare = bare.trim();
+
+    listTitle.value = btn.classList.contains("is-on") ? bare : btn.dataset.sticker + " " + bare;
+    markSticker();
+    listTitle.focus();
+  });
+
+  listTitle.addEventListener("input", markSticker);
+
+  stickerToggle.addEventListener("click", function () {
+    var opening = stickers.hidden;
+    stickers.hidden = !opening;
+    stickerToggle.setAttribute("aria-expanded", String(opening));
+  });
+
   function deleteList(column) {
     var id = column.dataset.listId;
-    var name = column.querySelector("[data-title]").textContent.trim();
+    var full = column.querySelector("[data-title]").textContent.trim();
+    var name = full.replace(/[^\p{L}\p{N} \-\/&.]/gu, "").replace(/\s+/g, " ").trim() || "DELETE";
 
     askConfirm({
       title: "Delete list",
