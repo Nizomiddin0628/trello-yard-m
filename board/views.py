@@ -140,7 +140,11 @@ def _company_from_name(name):
     if not name:
         return None
     existing = Company.objects.filter(name__iexact=name).first()
-    return existing or Company.objects.create(name=name)
+    if existing:
+        return existing
+    # New names land after the regulars, in the order they were added.
+    last = Company.objects.order_by("-position").first()
+    return Company.objects.create(name=name, position=(last.position + 1) if last else 1)
 
 
 @require_POST
@@ -345,3 +349,23 @@ def list_export(request, pk):
     )
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
+
+
+
+@require_POST
+def company_delete(request, pk):
+    """Remove a carrier staff added themselves.
+
+    Built-in names stay put, and any card pointing at the removed carrier is
+    simply left blank rather than deleted along with it.
+    """
+    row = get_object_or_404(Company, pk=pk)
+    if row.is_builtin:
+        return JsonResponse(
+            {"ok": False, "error": "This carrier is part of the standard list."}, status=400
+        )
+
+    freed = Card.objects.filter(company=row).update(company=None)
+    name = row.name
+    row.delete()
+    return JsonResponse({"ok": True, "name": name, "cards_cleared": freed})

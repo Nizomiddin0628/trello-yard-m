@@ -383,6 +383,24 @@ body {
 .grid-2 > * { min-width: 0; }
 .modal input, .modal select { max-width: 100%; }
 #company-new { margin-top: .35rem; }
+
+/* A native <select> cannot hold buttons, so the remove action sits beside
+   it and only appears for carriers staff added themselves. */
+.select-row { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.select-row select { flex: 1; min-width: 0; }
+.drop-btn {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 2.15rem; height: 2.15rem; padding: 0;
+  background: none; border: 1px solid var(--field-line); border-radius: 7px;
+  color: var(--danger); cursor: pointer;
+  transition: background var(--t), border-color var(--t);
+}
+.drop-btn svg { width: .88rem; height: .88rem; }
+.drop-btn:hover {
+  background: color-mix(in srgb, var(--danger) 13%, transparent);
+  border-color: var(--danger);
+}
+.drop-btn[hidden] { display: none; }
 #company-new[hidden] { display: none; }
 
 /* Ticked means urgent; left alone the card simply can wait. */

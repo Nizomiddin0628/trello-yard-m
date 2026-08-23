@@ -90,11 +90,18 @@
 
     <div class="grid-2">
       <label>Company
-        <select name="company" id="company-select">
-          <option value="">—</option>
-          {% for c in companies %}<option value="{{ c.name }}">{{ c.name }}</option>{% endfor %}
-          <option value="__new__">+ Add a company</option>
-        </select>
+        <span class="select-row">
+          <select name="company" id="company-select">
+            <option value="">—</option>
+            {% for c in companies %}
+              <option value="{{ c.name }}" data-id="{{ c.id }}"{% if not c.is_builtin %} data-custom="1"{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+            <option value="__new__">+ Add a company</option>
+          </select>
+          <button type="button" class="drop-btn" id="company-drop" hidden aria-label="Remove this company">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </span>
         <input name="company_new" id="company-new" placeholder="New company name" autocomplete="off" hidden>
       </label>
       <label>Driver

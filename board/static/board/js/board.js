@@ -19,6 +19,7 @@
   var deleteBtn = document.getElementById("card-delete");
   var companySelect = document.getElementById("company-select");
   var companyNew = document.getElementById("company-new");
+  var companyDrop = document.getElementById("company-drop");
 
   var confirmModal = document.getElementById("confirm-modal");
   var confirmTitle = document.getElementById("confirm-title");
@@ -465,6 +466,14 @@
     } else {
       companySelect.value = "";
     }
+    refreshDrop();
+  }
+
+  /* The bin only makes sense for carriers staff added themselves; the
+     standard list stays put. */
+  function refreshDrop() {
+    var opt = companySelect.selectedOptions[0];
+    companyDrop.hidden = !(opt && opt.dataset.custom === "1");
   }
 
   companySelect.addEventListener("change", function () {
@@ -472,10 +481,37 @@
     companyNew.hidden = !adding;
     if (adding) companyNew.focus();
     else companyNew.value = "";
+    refreshDrop();
+  });
+
+  companyDrop.addEventListener("click", function () {
+    var opt = companySelect.selectedOptions[0];
+    if (!opt || opt.dataset.custom !== "1") return;
+
+    var id = opt.dataset.id;
+    var name = opt.value;
+    cardModal.close();
+
+    askConfirm({
+      title: "Remove company",
+      text: "Cards using this carrier keep their unit and issue, but the company field is left blank.",
+      word: name,
+      run: function () {
+        post("/company/" + id + "/delete/")
+          .then(function () {
+            opt.remove();
+            setCompany("");
+            toast(name + " removed");
+          })
+          .catch(function (err) {
+            toast(err.message || "Could not remove the company");
+          });
+      }
+    });
   });
 
   /* A company saved once should be on the list next time, without a reload. */
-  function rememberCompany(name) {
+  function rememberCompany(name, id) {
     if (!name) return;
     var known = Array.prototype.some.call(companySelect.options, function (o) {
       return o.value.toLowerCase() === name.toLowerCase();
@@ -484,6 +520,8 @@
     var opt = document.createElement("option");
     opt.value = name;
     opt.textContent = name;
+    opt.dataset.custom = "1";
+    if (id) opt.dataset.id = id;
     companySelect.insertBefore(opt, companySelect.lastElementChild);
   }
 
@@ -572,7 +610,7 @@
 
     post(url, payload).then(function (res) {
       version = res.version;
-      rememberCompany(res.card.company);
+      rememberCompany(res.card.company, res.card.company_id);
       var fresh = buildCard(res.card);
 
       if (editingId) {

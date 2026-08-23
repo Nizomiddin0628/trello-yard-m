@@ -5,13 +5,21 @@ from django.template.defaultfilters import date as date_filter
 
 
 class Company(models.Model):
-    """A carrier or owner the shop does work for: MUNISA, UMT, UGG, XTRA."""
+    """A carrier or owner the shop does work for: Munisa, UMT, OSC, Fairway."""
 
     name = models.CharField(max_length=80, unique=True)
     is_active = models.BooleanField(default=True)
 
+    # Hand-ordered rather than alphabetical: the shop's regular carriers sit
+    # at the top in the order staff actually think of them.
+    position = models.FloatField(default=1000)
+
+    # Seeded carriers are permanent; only names staff added themselves can
+    # be removed again from the form.
+    is_builtin = models.BooleanField(default=False)
+
     class Meta:
-        ordering = ["name"]
+        ordering = ["position", "name"]
         verbose_name_plural = "companies"
 
     def __str__(self):
@@ -156,6 +164,7 @@ class Card(models.Model):
             "vehicle": self.vehicle,
             "unit": self.unit,
             "company": self.company.name if self.company else "",
+            "company_id": self.company_id,
             "driver": self.driver,
             "issue": self.issue,
             "priority": self.priority,
